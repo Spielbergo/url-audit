@@ -140,7 +140,4 @@ The tool emits these GA4 events automatically:
 
 ## Future Roadmap
 
-- Enable ad slots (currently hidden) once AdSense approval received.
-- Add dark-mode logo variant (`logo-dark.webp`) if provided.
-- Integrate alternative ad networks (Carbon Ads, Ezoic) as fallbacks.
 - Support WordPress multisite audit workflows.
