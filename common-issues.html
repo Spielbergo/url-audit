@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Common WordPress URL Issues | Web Cheddar</title>
+    <meta name="description" content="Understand the common issues flagged by the Web Cheddar WordPress URL audit tool, including missing titles, duplicates, off-domain URLs, and slug mismatches." />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://url-audit.webcheddar.ca/common-issues.html" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="logo-slot">
+            <a class="logo-link" href="https://webcheddar.ca/" target="_blank" rel="noreferrer" aria-label="Web Cheddar website">
+              <img
+                class="logo-image"
+                src="./images/logos/logo-black.webp"
+                alt="Web Cheddar"
+                loading="lazy"
+              />
+            </a>
+          </div>
+          <button id="theme-toggle" class="secondary theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button>
+        </div>
+        <nav class="subnav" aria-label="Tool resources">
+          <a href="./index.html">Tool</a>
+          <a href="./how-it-works.html">How it works</a>
+          <a href="./privacy.html">Privacy</a>
+        </nav>
+        <p class="eyebrow">Reference</p>
+        <h1>Common WordPress page URL issues</h1>
+        <p class="lede">These are the main problems the audit looks for and why they matter during migrations, content cleanup, and ongoing SEO maintenance.</p>
+      </section>
+
+      <section class="panel content-panel">
+        <div class="info-stack">
+          <div>
+            <h2>Missing title</h2>
+            <p>A missing or empty title usually points to incomplete page content, import issues, or an editor workflow problem. It can also make exports and QA handoff harder to read.</p>
+            <p><strong>Why it matters:</strong> Page titles are critical for SEO, user experience, and content management. They appear in search results, browser tabs, and shared links. Missing titles reduce click-through rates and make bulk operations harder.</p>
+            <p><strong>How to fix:</strong> Log into WordPress, edit each page with a blank title, and add a clear, descriptive title. Use your site's naming conventions and aim for 50–60 characters to avoid truncation in search results.</p>
+          </div>
+          <div>
+            <h2>Off-domain URL</h2>
+            <p>This usually appears when a page still points to an old domain, a staging environment, or a mismatched subdomain. It is one of the first things to check after a migration.</p>
+            <p><strong>Why it matters:</strong> Off-domain URLs cause traffic leakage, broken internal links, and SEO value loss. Users may land on a staging site or an old domain by mistake. Search engines may also index the wrong URL.</p>
+            <p><strong>How to fix:</strong> Check your site's Home URL and Site URL in Settings > General. Verify that all custom page permalink settings use the correct domain. Update any hardcoded URLs in page content or templates. Use a bulk find-and-replace tool if needed.</p>
+          </div>
+          <div>
+            <h2>Duplicate slug</h2>
+            <p>Duplicate slugs can create confusing URL patterns and often indicate that old content has been cloned, replaced, or partially archived without cleanup.</p>
+            <p><strong>Why it matters:</strong> WordPress uses slugs to build page URLs. Duplicate slugs can cause URL conflicts, confusing query structures, or unexpected redirects. They also make maintenance harder and can confuse search engine crawlers.</p>
+            <p><strong>How to fix:</strong> Review which pages share the same slug. Usually, you can rename one page's slug to be more specific (e.g., <code>about-company</code> vs. <code>about-team</code>). Check for archived or draft duplicates and delete them if no longer needed.</p>
+          </div>
+          <div>
+            <h2>Duplicate URL</h2>
+            <p>If more than one page resolves to the same URL, you may have conflicting page records, rewrite behavior, or content architecture issues worth reviewing manually.</p>
+            <p><strong>Why it matters:</strong> Duplicate URLs create canonical confusion and prevent search engines from knowing which page to rank. Users may see inconsistent content. Analytics data gets split between page records instead of consolidated.</p>
+            <p><strong>How to fix:</strong> Identify which page should be canonical and set it as the primary URL. Delete or merge the duplicate page record. If you need both pages, give them distinct slugs and URLs. Consider using canonical link tags if the pages intentionally serve the same content.</p>
+          </div>
+          <div>
+            <h2>Slug mismatch</h2>
+            <p>This is usually less severe than the other flags. It often means the permalink was customized or the page slug no longer matches the visible path after editing.</p>
+            <p><strong>Why it matters:</strong> Slug mismatches are usually harmless but can indicate incomplete edits, custom rewrite rules, or plugin-generated URLs. They rarely affect SEO or functionality, but they can make audits harder to reconcile.</p>
+            <p><strong>How to fix:</strong> Review the page's edit screen and check if the permalink was manually customized. If the mismatch was unintentional, you can update the slug to match expectations. If intentional (e.g., short URLs), you can leave it as-is.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel content-panel">
+        <h2>Quick reference: Issue severity</h2>
+        <div class="feature-list">
+          <li><strong>Critical (fix immediately):</strong> Off-domain URLs, duplicate URLs</li>
+          <li><strong>High (fix soon):</strong> Missing titles, duplicate slugs</li>
+          <li><strong>Medium (review on next update):</strong> Slug mismatches</li>
+        </div>
+        <p>Start with critical issues and work your way down. Re-run the audit after each fix to verify that the flag has been cleared.</p>
+      </section>
+
+      <section class="panel content-panel">
+        <p class="eyebrow">Best practices</p>
+        <h2>Preventing issues before they start</h2>
+        <ul class="feature-list">
+          <li>Establish a clear URL naming convention and document it for your team.</li>
+          <li>Always verify the canonical site URL before bulk page operations or imports.</li>
+          <li>Require page titles as a mandatory field in your WordPress theme or page builder.</li>
+          <li>Use WordPress's slug preview to catch mismatches during editing.</li>
+          <li>Run a periodic (monthly or quarterly) audit to catch new issues early.</li>
+          <li>Coordinate with developers when updating permalink structures or adding rewrite rules.</li>
+        </ul>
+      </section>
+
+      <footer class="site-footer">
+        <p><a class="back-to-tool" href="./index.html">Back to the tool</a></p>
+        <p class="footer-meta">Copyright © 2026 Web Cheddar. All rights reserved.</p>
+      </footer>
+    </main>
+    <script src="./theme.js"></script>
+      <script src="./copyright.js"></script>
+  </body>
+</html>

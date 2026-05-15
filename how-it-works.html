@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How the WordPress URL Audit Works | Web Cheddar</title>
+    <meta name="description" content="Learn how the Web Cheddar WordPress URL audit tool fetches pages, flags issues, and helps with migrations, SEO reviews, and QA." />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://url-audit.webcheddar.ca/how-it-works.html" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="logo-slot">
+            <a class="logo-link" href="https://webcheddar.ca/" target="_blank" rel="noreferrer" aria-label="Web Cheddar website">
+              <img
+                class="logo-image"
+                src="./images/logos/logo-black.webp"
+                alt="Web Cheddar"
+                loading="lazy"
+              />
+            </a>
+          </div>
+          <button id="theme-toggle" class="secondary theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button>
+        </div>
+        <nav class="subnav" aria-label="Tool resources">
+          <a href="./index.html">Tool</a>
+          <a href="./common-issues.html">Common issues</a>
+          <a href="./privacy.html">Privacy</a>
+        </nav>
+        <p class="eyebrow">Guide</p>
+        <h1>How the WordPress page URL audit works</h1>
+        <p class="lede">This tool is built for quick content QA. It reads published page data from the WordPress REST API, compares titles and URLs, and helps surface the issues most likely to slow down a launch or SEO cleanup.</p>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel content-panel">
+          <h2>What happens when you run a scan</h2>
+          <ol class="step-list">
+            <li>The tool normalizes the site URL you enter and builds a request to the WordPress pages endpoint.</li>
+            <li>It fetches pages in batches so larger sites can still be reviewed in one session.</li>
+            <li>Each result is checked for missing titles, off-domain links, duplicate slugs, duplicate URLs, and slug mismatches.</li>
+            <li>The results can be filtered, copied, and exported for handoff to a developer, content editor, or SEO specialist.</li>
+          </ol>
+          <p>The audit is read-only. It does not edit pages, change permalinks, or touch your WordPress admin.</p>
+        </article>
+
+        <article class="panel content-panel">
+          <h2>Before you run a scan</h2>
+          <ul class="feature-list">
+            <li>Confirm the site is reachable and the WordPress REST API is enabled.</li>
+            <li>Use the production or canonical domain when possible so host checks are meaningful.</li>
+            <li>Run one full scan first, then use filters to focus only on flagged pages.</li>
+            <li>If needed, export CSV for editorial teams and JSON for development follow-up.</li>
+          </ul>
+          <p>
+            For staging environments, make sure any basic auth, firewalls, or security plugins allow API responses to pass through.
+          </p>
+        </article>
+
+        <article class="panel content-panel">
+          <h2>How to prioritize fixes</h2>
+          <ol class="step-list">
+            <li>Start with off-domain URLs to prevent traffic leakage and migration errors.</li>
+            <li>Fix missing titles next so teams can quickly identify pages in exports and reports.</li>
+            <li>Review duplicate slugs and duplicate URLs to reduce indexing confusion.</li>
+            <li>Treat slug mismatches as cleanup work unless they reflect intentional permalink structure.</li>
+          </ol>
+          <p>
+            This order usually gives the fastest improvement in scan quality after each content update.
+          </p>
+        </article>
+
+      </section>
+
+      <section class="panel content-panel">
+        <p class="eyebrow">Troubleshooting</p>
+        <h2>What to check if loading fails</h2>
+        <div class="info-stack">
+          <div>
+            <strong>WordPress API unavailable</strong>
+            <p>Check that the target site serves <code>/wp-json/wp/v2/pages</code>. Some hosts or security plugins block API access by default.</p>
+          </div>
+          <div>
+            <strong>403 or 401 responses</strong>
+            <p>This usually means access restrictions are active. Verify caching, WAF, bot protection, or login requirements on staging domains.</p>
+          </div>
+          <div>
+            <strong>Timeouts</strong>
+            <p>Large sites or slow hosts can time out. Run again, reduce server load, or test from a network with fewer restrictions.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel faq-panel">
+        <h2>When this audit is most useful</h2>
+        <div class="faq-list">
+          <article>
+            <h3>Site migrations</h3>
+            <p>Use it after moving a site to a new domain or subdomain to catch URLs that still point to the old location.</p>
+          </article>
+          <article>
+            <h3>SEO reviews</h3>
+            <p>Run it when checking slug consistency, duplicate content risk, and page title completeness across a content set.</p>
+          </article>
+          <article>
+            <h3>Pre-launch QA</h3>
+            <p>Scan right before launch to confirm that page URLs and labels still line up after content edits, redirects, or template changes.</p>
+          </article>
+          <article>
+            <h3>Ongoing maintenance</h3>
+            <p>Use scheduled spot checks after plugin updates, permalink changes, or bulk page imports to catch regressions early.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel content-panel">
+        <p class="eyebrow">Recommended workflow</p>
+        <h2>Simple handoff process for teams</h2>
+        <ol class="step-list">
+          <li>Run a baseline scan and record total flagged pages.</li>
+          <li>Export CSV for content edits and JSON for technical remediation.</li>
+          <li>Fix issues in priority order: off-domain, missing titles, duplicates, then slug mismatches.</li>
+          <li>Re-scan and compare flagged counts to confirm that fixes were applied correctly.</li>
+        </ol>
+        <p>
+          This repeatable loop works well for agencies, internal marketing teams, and migration projects where multiple people need clear audit output.
+        </p>
+      </section>
+
+      <footer class="site-footer">
+        <p><a class="back-to-tool" href="./index.html">Back to the tool</a></p>
+        <p class="footer-meta">Copyright © 2026 Web Cheddar. All rights reserved.</p>
+      </footer>
+    </main>
+    <script src="./theme.js"></script>
+      <script src="./copyright.js"></script>
+  </body>
+</html>

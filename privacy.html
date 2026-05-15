@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy and Data Use | Web Cheddar</title>
+    <meta name="description" content="Privacy and data use details for the Web Cheddar WordPress URL audit tool." />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://url-audit.webcheddar.ca/privacy.html" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="logo-slot">
+            <a class="logo-link" href="https://webcheddar.ca/" target="_blank" rel="noreferrer" aria-label="Web Cheddar website">
+              <img
+                class="logo-image"
+                src="./images/logos/logo-black.webp"
+                alt="Web Cheddar"
+                loading="lazy"
+              />
+            </a>
+          </div>
+          <button id="theme-toggle" class="secondary theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button>
+        </div>
+        <nav class="subnav" aria-label="Tool resources">
+          <a href="./index.html">Tool</a>
+          <a href="./how-it-works.html">How it works</a>
+          <a href="./common-issues.html">Common issues</a>
+        </nav>
+        <p class="eyebrow">Policy</p>
+        <h1>Privacy and data use</h1>
+        <p class="lede">This page explains what the URL audit tool accesses, what it stores, and what it does not do with your data.</p>
+      </section>
+
+      <section class="panel content-panel">
+        <div class="faq-list">
+          <article>
+            <h2>What the tool accesses</h2>
+            <p>The tool requests page data from the public WordPress REST API for the site URL you enter. It reads page titles, slugs, URLs, and related metadata needed to build the audit table.</p>
+            <p>All requests originate from your browser and are transmitted directly to the WordPress site. No data is routed through Web Cheddar servers. The tool operates entirely client-side.</p>
+          </article>
+          <article>
+            <h2>What the tool stores</h2>
+            <p>The current version stores only local display preferences such as theme choice in your browser's localStorage. It does not create user accounts or maintain a server-side page audit history.</p>
+            <p>Session data (like your current audit results) is stored only in your browser's memory and is cleared when you close the page or browser tab. No sensitive information is persisted.</p>
+          </article>
+          <article>
+            <h2>What the tool does not do</h2>
+            <p>It does not log in to WordPress, modify pages, publish content, or attempt to bypass protected environments. It is intended for authorized diagnostic use only.</p>
+            <p>The tool cannot and does not: steal credentials, inject code, execute administrative functions, modify database records, or access non-public data. It reads only what the WordPress REST API exposes for published pages.</p>
+          </article>
+          <article>
+            <h2>API access and permissions</h2>
+            <p>The tool can only audit sites where the WordPress REST API is publicly available. Some sites restrict API access for security reasons, in which case the audit will fail gracefully with a clear error message.</p>
+            <p>If your site requires authentication or access permissions, you will need to configure those settings in WordPress before using this tool. Web Cheddar does not bypass any security restrictions.</p>
+          </article>
+          <article>
+            <h2>Advertising and analytics</h2>
+            <p>This site uses Google AdSense for advertising and Google Analytics for measurement. Visitors may receive personalized or contextual ad delivery and anonymized usage tracking according to Google's policies and your local consent requirements.</p>
+            <p>Google Analytics collects information about how you use this tool, including which pages you visit, how long you stay, and which actions you take (like exporting data or filtering results). This data is used to improve the tool and understand user behavior.</p>
+          </article>
+          <article>
+            <h2>Your responsibilities</h2>
+            <p>You agree to use this tool only on WordPress sites you own or have explicit permission to audit. Unauthorized site scanning, enumeration, or access attempts are prohibited and may violate applicable laws.</p>
+            <p>If you discover vulnerabilities in this tool or the WordPress sites you audit, please report them responsibly to the site owner or to Web Cheddar.</p>
+          </article>
+          <article>
+            <h2>Data retention</h2>
+            <p>Google Analytics retains aggregated, anonymized usage data according to its standard policies (typically 26 months). Your browser-local theme and preferences are retained indefinitely until cleared.</p>
+            <p>Web Cheddar does not retain or log audit results, IP addresses, or WordPress site URLs after your session ends.</p>
+          </article>
+          <article>
+            <h2>Third-party services</h2>
+            <p>This tool relies on:</p>
+            <ul class="feature-list">
+              <li><strong>Google Analytics 4:</strong> Usage tracking and anonymized analytics</li>
+              <li><strong>Google AdSense:</strong> Ad serving and revenue (when approved)</li>
+              <li><strong>WordPress REST API:</strong> Read-only access to published page data</li>
+            </ul>
+            <p>Please review Google's privacy policies for details on how they process your data.</p>
+          </article>
+          <article>
+            <h2>Questions or concerns?</h2>
+            <p>If you have privacy questions or concerns about how this tool handles data, contact Web Cheddar directly.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <p><a class="back-to-tool" href="./index.html">Back to the tool</a></p>
+        <p class="footer-meta">Copyright © 2026 Web Cheddar. All rights reserved.</p>
+      </footer>
+    </main>
+    <script src="./theme.js"></script>
+      <script src="./copyright.js"></script>
+  </body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WordPress Page URL Checker | Web Cheddar Tool</title>
+    <meta name="description" content="Audit WordPress page URLs, titles, and issue flags for your site. Export CSV/JSON, filter flagged pages, and troubleshoot SEO and development issues quickly." />
+    <meta name="author" content="Web Cheddar" />
+    <meta name="application-name" content="Web Cheddar URL Checker" />
+    <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+    <meta name="googlebot" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+    <meta name="bingbot" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+    <meta name="theme-color" content="#f97316" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Web Cheddar" />
+    <meta property="og:title" content="WordPress Page URL Checker | Web Cheddar Tool" />
+    <meta property="og:description" content="Check WordPress page titles and URLs, flag issues, and export results for SEO and dev troubleshooting." />
+    <meta property="og:image" content="https://webcheddar.ca/_next/image/?url=%2F_next%2Fstatic%2Fmedia%2Flogo-light.01b5dce6.png&w=256&q=75" />
+    <meta property="og:locale" content="en_CA" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="WordPress Page URL Checker | Web Cheddar Tool" />
+    <meta name="twitter:description" content="Audit WordPress page URLs and titles with export and issue filtering built in." />
+    <meta name="twitter:image" content="https://webcheddar.ca/_next/image/?url=%2F_next%2Fstatic%2Fmedia%2Flogo-light.01b5dce6.png&w=256&q=75" />
+    <link rel="canonical" href="https://url-audit.webcheddar.ca/" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://webcheddar.ca https://www.googletagmanager.com https://www.google-analytics.com; connect-src https: http:; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2H8XNKQM5P"></script>
+    <script src="./theme.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="logo-slot">
+            <a class="logo-link" href="https://webcheddar.ca/" target="_blank" rel="noreferrer" aria-label="Web Cheddar website">
+              <img
+                class="logo-image"
+                src="./images/logos/logo-black.webp"
+                alt="Web Cheddar"
+                loading="lazy"
+              />
+            </a>
+          </div>
+          <button id="theme-toggle" class="secondary theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button>
+        </div>
+        <nav class="subnav" aria-label="Tool resources">
+          <a href="./how-it-works.html">How it works</a>
+          <a href="./common-issues.html">Common issues</a>
+          <a href="./privacy.html">Privacy</a>
+        </nav>
+        <p class="eyebrow">WordPress page audit</p>
+        <h1>Page URLs at a glance</h1>
+        <p class="lede">
+          Enter your WordPress site URL and load every published page title with its assigned URL.
+        </p>
+        <p class="notice">Use this tool only for sites you own or are explicitly authorized to audit.</p>
+      </section>
+
+      <section class="panel">
+        <form id="loader-form" class="controls">
+          <div class="settings-grid">
+            <label>
+              WordPress site URL
+              <input id="site-url" type="text" placeholder="example.com" autocomplete="url" inputmode="url" />
+            </label>
+            <label class="toggle">
+              <input id="http-only" type="checkbox" />
+              <span>Use http only</span>
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button type="submit">Load pages</button>
+            <button id="refresh-button" type="button" class="secondary" disabled>Refresh</button>
+          </div>
+        </form>
+
+        <div class="toolbar">
+          <div class="toolbar-fields">
+            <label class="search">
+              Search
+              <input id="search-input" type="search" placeholder="Filter titles or URLs" />
+            </label>
+            <label class="toggle flag-toggle">
+              <input id="flagged-only" type="checkbox" />
+              <span>Show flagged only</span>
+            </label>
+          </div>
+          
+        </div>
+
+        <div class="summary" aria-label="Page summary">
+          <div class="summary-card">
+            <span class="summary-label">Pages</span>
+            <strong id="summary-total">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Visible</span>
+            <strong id="summary-visible">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Flagged</span>
+            <strong id="summary-flagged">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Loaded</span>
+            <strong id="summary-loaded">Never</strong>
+          </div>
+        </div>
+
+        <div id="loading-indicator" class="loading-indicator" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="loading-text">Fetching pages from WordPress...</span>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <div class="toolbar-actions">
+            <button id="select-all-button" type="button" class="secondary">Select all</button>
+            <button id="clear-selection-button" type="button" class="secondary" disabled>Clear</button>
+            <button id="copy-selected-button" type="button" class="secondary" disabled>Copy selected</button>
+            <button id="copy-visible-button" type="button" class="secondary" disabled>Copy visible URLs</button>
+            <button id="copy-all-button" type="button" class="secondary" disabled>Copy all URLs</button>
+            <button id="export-csv-button" type="button" class="secondary" disabled>Export CSV</button>
+            <button id="export-json-button" type="button" class="secondary" disabled>Export JSON</button>
+        </div>
+
+        <div class="table-wrap" aria-live="polite">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px;"><input type="checkbox" id="select-all-checkbox" title="Select all visible pages" /></th>
+                <th>Page title</th>
+                <th>URL</th>
+                <th>Status</th>
+                <th>Copy</th>
+              </tr>
+            </thead>
+            <tbody id="pages-body">
+              <tr class="empty-row">
+                <td colspan="5">Load a site to see the page list.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="content-grid" aria-label="Tool guidance and resources">
+        <article class="panel content-panel">
+          <p class="eyebrow">How to use this tool</p>
+          <h2>Audit page URLs before they turn into SEO problems</h2>
+          <p>
+            This checker pulls page data from the WordPress REST API and lists each published page title beside its URL. It is designed for quick QA during site launches, migrations, redesigns, slug updates, and SEO reviews.
+          </p>
+          <ul class="feature-list">
+            <li>Load all published pages from a WordPress site in one pass.</li>
+            <li>Filter results by keyword or show only flagged pages.</li>
+            <li>Spot missing titles, off-domain URLs, duplicates, and slug mismatches.</li>
+            <li>Copy selected URLs or export the current view to CSV or JSON.</li>
+          </ul>
+          <p>
+            If you need more detail, read <a href="./how-it-works.html">how the audit works</a> or review the <a href="./common-issues.html">common issue guide</a> for explanations of each status.
+          </p>
+        </article>
+
+        <article class="panel content-panel">
+          <p class="eyebrow">Interpret the results</p>
+          <h2>What the status badges actually mean</h2>
+          <div class="info-stack">
+            <div>
+              <strong>OK</strong>
+              <p>The page title and URL look consistent with the loaded site and no obvious URL issues were detected.</p>
+            </div>
+            <div>
+              <strong>Needs review</strong>
+              <p>The page may have a duplicate slug, duplicate URL, off-domain URL, or missing title. These are the first items to review during cleanup.</p>
+            </div>
+            <div>
+              <strong>Slug mismatch</strong>
+              <p>The URL may still work, but the page slug does not clearly match the URL path. This often appears after manual permalink changes or custom rewrites.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel content-panel" aria-label="Quick page-audit checklist">
+          <p class="eyebrow">Quick checklist</p>
+          <h2>What to review first after each scan</h2>
+          <ul class="feature-list">
+            <li>Fix off-domain URLs before launch or migration cutover.</li>
+            <li>Resolve missing titles so exports are clear for editors and SEO teams.</li>
+            <li>Group duplicate slug and duplicate URL rows for manual review.</li>
+            <li>Use the flagged filter to create a focused cleanup pass.</li>
+            <li>Export CSV or JSON to track changes between QA rounds.</li>
+          </ul>
+          <p>
+            Tip: after making fixes in WordPress, run a fresh scan and compare flagged counts to confirm improvements.
+          </p>
+        </article>
+      </section>
+
+      <section class="panel faq-panel" aria-labelledby="faq-heading">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-heading">Questions people usually have before running an audit</h2>
+        <div class="faq-list">
+          <article>
+            <h3>Why does this tool ask for the site URL?</h3>
+            <p>It uses the WordPress pages API at <code>/wp-json/wp/v2/pages</code> to fetch published pages directly from the site you enter.</p>
+          </article>
+          <article>
+            <h3>Can it audit staging sites or subdomains?</h3>
+            <p>Yes. You can load subdomains and most staging environments as long as the WordPress REST API is publicly reachable and not blocked.</p>
+          </article>
+          <article>
+            <h3>Will it change anything on the site being checked?</h3>
+            <p>No. The tool only reads page data through the public API and does not write, edit, publish, or delete anything.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <p>
+          Acceptable use: run scans only on sites you own or manage with permission. Automated abuse,
+          unauthorized enumeration, or service disruption attempts are prohibited.
+        </p>
+        <p class="footer-meta">Copyright © 2026 Web Cheddar. All rights reserved.</p>
+      </footer>
+    </main>
+      <script src="./copyright.js"></script>
+  </body>
+</html>
