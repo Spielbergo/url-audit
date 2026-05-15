@@ -65,17 +65,37 @@
       <section class="panel">
         <form id="loader-form" class="controls">
           <div class="settings-grid">
-            <label>
-              WordPress site URL
-              <input id="site-url" type="text" placeholder="example.com" autocomplete="url" inputmode="url" />
-            </label>
+            <div class="field">
+              <label for="site-url">WordPress site URL</label>
+              <div class="site-url-input-wrap">
+                <input id="site-url" type="text" placeholder="example.com" autocomplete="url" inputmode="url" />
+                <div class="content-type-filter">
+                  <button
+                    id="content-type-toggle"
+                    class="secondary content-type-toggle"
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                  >
+                    Types: Pages
+                  </button>
+                  <div id="content-type-menu" class="content-type-menu" hidden>
+                    <label class="content-type-option content-type-select-all" for="content-type-select-all">
+                      <input id="content-type-select-all" type="checkbox" />
+                      <span>Select all</span>
+                    </label>
+                    <div id="content-type-options" class="content-type-options" aria-label="Content types"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <label class="toggle">
               <input id="http-only" type="checkbox" />
               <span>Use http only</span>
             </label>
           </div>
           <div class="settings-actions">
-            <button type="submit">Load pages</button>
+            <button type="submit">Run Scan</button>
             <button id="refresh-button" type="button" class="secondary" disabled>Refresh</button>
           </div>
         </form>
@@ -136,6 +156,7 @@
               <tr>
                 <th style="width: 40px;"><input type="checkbox" id="select-all-checkbox" title="Select all visible pages" /></th>
                 <th>Page title</th>
+                <th>Type</th>
                 <th>URL</th>
                 <th>Status</th>
                 <th>Copy</th>
@@ -143,7 +164,7 @@
             </thead>
             <tbody id="pages-body">
               <tr class="empty-row">
-                <td colspan="5">Load a site to see the page list.</td>
+                <td colspan="6">Load a site to see the page list.</td>
               </tr>
             </tbody>
           </table>

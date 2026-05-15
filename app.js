@@ -2,6 +2,10 @@ const form = document.getElementById('loader-form');
 const submitButton = form.querySelector('button[type="submit"]');
 const themeToggleButton = document.getElementById('theme-toggle');
 const siteUrlInput = document.getElementById('site-url');
+const contentTypeToggleButton = document.getElementById('content-type-toggle');
+const contentTypeMenu = document.getElementById('content-type-menu');
+const contentTypeOptions = document.getElementById('content-type-options');
+const contentTypeSelectAll = document.getElementById('content-type-select-all');
 const httpOnlyToggle = document.getElementById('http-only');
 const refreshButton = document.getElementById('refresh-button');
 const searchInput = document.getElementById('search-input');
@@ -25,6 +29,26 @@ const pagesBody = document.getElementById('pages-body');
 
 const DEFAULT_SITE = '';
 const GA_MEASUREMENT_ID = 'G-2H8XNKQM5P';
+const DEFAULT_CONTENT_TYPES = [
+  { slug: 'page', label: 'Pages', restBase: 'pages' },
+  { slug: 'post', label: 'Posts', restBase: 'posts' },
+];
+
+const EXCLUDED_REST_BASES = new Set([
+  'attachments',
+  'media',
+  'revisions',
+  'blocks',
+  'block-renderer',
+  'templates',
+  'template-parts',
+  'navigation',
+  'font-families',
+  'font-collections',
+  'global-styles',
+  'patterns',
+  'pattern-directory',
+]);
 
 let loadedState = {
   siteUrl: '',
@@ -34,9 +58,13 @@ let loadedState = {
 
 let selectedUrls = new Set();
 let lastCheckedIndex = -1;
+let availableContentTypes = [...DEFAULT_CONTENT_TYPES];
+let selectedContentTypeSlugs = new Set(['page']);
+let contentTypesLoadedForSite = '';
 
 siteUrlInput.value = DEFAULT_SITE;
 initializeAnalytics();
+initializeContentTypeFilter();
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -98,8 +126,8 @@ exportCsvButton.addEventListener('click', () => {
   }
 
   const rows = [
-    ['Page title', 'URL', 'Status'],
-    ...visiblePages.map((page) => [page.titleText, page.link, page.statusText]),
+    ['Page title', 'Type', 'URL', 'Status'],
+    ...visiblePages.map((page) => [page.titleText, page.contentTypeLabel, page.link, page.statusText]),
   ];
 
   downloadTextFile(buildCsv(rows), 'wordpress-pages.csv', 'text/csv;charset=utf-8');
@@ -119,6 +147,7 @@ exportJsonButton.addEventListener('click', () => {
     JSON.stringify(
       visiblePages.map((page) => ({
         title: page.titleText,
+        type: page.contentTypeLabel,
         url: page.link,
         status: page.statusText,
         issues: page.issues,
@@ -182,26 +211,40 @@ async function loadPages(isRefresh) {
     return;
   }
 
-  setLoadingMessage(isRefresh ? 'Refreshing pages from WordPress...' : 'Fetching pages from WordPress...');
+  const selectedTypes = getSelectedContentTypes();
+
+  if (selectedTypes.length === 0) {
+    setStatus('Select at least one content type to scan.');
+    trackEvent('scan_no_content_types');
+    return;
+  }
+
+  setLoadingMessage(isRefresh ? 'Refreshing selected content from WordPress...' : 'Fetching selected content from WordPress...');
   setLoading(true);
-  setStatus(isRefresh ? 'Refreshing pages...' : 'Loading pages...');
-  trackEvent('scan_started', { refresh: Boolean(isRefresh) });
+  setStatus(isRefresh ? 'Refreshing selected content...' : 'Loading selected content...');
+  trackEvent('scan_started', { refresh: Boolean(isRefresh), type_count: selectedTypes.length });
 
   try {
-    const pages = await fetchAllPages(siteUrl);
+    const { items, failedTypes } = await fetchSelectedContent(siteUrl, selectedTypes);
     loadedState = {
       siteUrl,
-      pages: annotatePages(siteUrl, pages),
+      pages: annotatePages(siteUrl, items),
       lastLoadedAt: new Date(),
     };
     renderPages();
-    setStatus(`Loaded ${loadedState.pages.length} published page${loadedState.pages.length === 1 ? '' : 's'}.`);
-    trackEvent('scan_completed', { count: loadedState.pages.length });
+
+    const loadedMessage = `Loaded ${loadedState.pages.length} item${loadedState.pages.length === 1 ? '' : 's'} from ${selectedTypes.length} selected type${selectedTypes.length === 1 ? '' : 's'}.`;
+    const failureMessage = failedTypes.length
+      ? ` Skipped: ${failedTypes.map((type) => type.label).join(', ')}.`
+      : '';
+
+    setStatus(`${loadedMessage}${failureMessage}`);
+    trackEvent('scan_completed', { count: loadedState.pages.length, type_count: selectedTypes.length, failed_type_count: failedTypes.length });
   } catch (error) {
     if (!loadedState.pages.length) {
       renderPages();
     }
-    setStatus(error instanceof Error ? error.message : 'Failed to load WordPress pages.');
+    setStatus(error instanceof Error ? error.message : 'Failed to load selected WordPress content.');
     trackEvent('scan_failed');
   } finally {
     setLoading(false);
@@ -241,12 +284,56 @@ function initializeAnalytics() {
 }
 
 async function fetchAllPages(siteUrl) {
-  const allPages = [];
+  const selectedTypes = getSelectedContentTypes();
+
+  if (selectedTypes.length === 0) {
+    return [];
+  }
+
+  const { items } = await fetchSelectedContent(siteUrl, selectedTypes);
+  return items;
+}
+
+async function fetchSelectedContent(siteUrl, selectedTypes) {
+  const settled = await Promise.allSettled(
+    selectedTypes.map((type) => fetchAllByType(siteUrl, type)),
+  );
+
+  const items = [];
+  const failedTypes = [];
+
+  settled.forEach((result, index) => {
+    if (result.status === 'fulfilled') {
+      items.push(...result.value);
+    } else {
+      failedTypes.push(selectedTypes[index]);
+    }
+  });
+
+  if (items.length === 0) {
+    const firstRejection = settled.find((result) => result.status === 'rejected');
+    const message = firstRejection?.status === 'rejected' && firstRejection.reason instanceof Error
+      ? firstRejection.reason.message
+      : 'Failed to load selected WordPress content types.';
+    throw new Error(message);
+  }
+
+  items.sort((left, right) => {
+    const leftTitle = left.title?.rendered || '';
+    const rightTitle = right.title?.rendered || '';
+    return leftTitle.localeCompare(rightTitle);
+  });
+
+  return { items, failedTypes };
+}
+
+async function fetchAllByType(siteUrl, typeConfig) {
+  const allItems = [];
   let currentPage = 1;
   let totalPages = 1;
 
   while (currentPage <= totalPages) {
-    const endpoint = new URL('/wp-json/wp/v2/pages', siteUrl);
+    const endpoint = new URL(`/wp-json/wp/v2/${typeConfig.restBase}`, siteUrl);
     endpoint.searchParams.set('per_page', '100');
     endpoint.searchParams.set('page', String(currentPage));
     endpoint.searchParams.set('_fields', 'id,link,title,slug,status');
@@ -267,30 +354,30 @@ async function fetchAllPages(siteUrl) {
       clearTimeout(timeoutId);
 
       if (error && typeof error === 'object' && 'name' in error && error.name === 'AbortError') {
-        throw new Error('WordPress API request timed out. Please try again.');
+        throw new Error(`WordPress API request timed out for ${typeConfig.label}. Please try again.`);
       }
 
-      throw new Error('Could not reach the WordPress API. Check the URL and CORS settings.');
+      throw new Error(`Could not reach the WordPress API for ${typeConfig.label}. Check the URL and CORS settings.`);
     } finally {
       clearTimeout(timeoutId);
     }
 
     if (!response.ok) {
       if (response.status === 404) {
-        throw new Error('That site does not appear to expose the WordPress pages API.');
+        throw new Error(`That site does not appear to expose the WordPress ${typeConfig.label.toLowerCase()} API endpoint.`);
       }
 
       const apiMessage = await getApiErrorMessage(response);
 
       if (response.status === 401 || response.status === 403) {
-        throw new Error(apiMessage || 'The WordPress API denied access (401/403).');
+        throw new Error(apiMessage || `The WordPress API denied access to ${typeConfig.label.toLowerCase()} (401/403).`);
       }
 
       if (response.status === 400) {
-        throw new Error(apiMessage || 'Bad request sent to WordPress API (400).');
+        throw new Error(apiMessage || `Bad request sent to WordPress ${typeConfig.label.toLowerCase()} API (400).`);
       }
 
-      throw new Error(apiMessage || `WordPress API request failed with status ${response.status}.`);
+      throw new Error(apiMessage || `WordPress ${typeConfig.label.toLowerCase()} API request failed with status ${response.status}.`);
     }
 
     totalPages = Number(response.headers.get('X-WP-TotalPages') || '1');
@@ -299,23 +386,27 @@ async function fetchAllPages(siteUrl) {
       totalPages = 1;
     }
 
-    let pages;
+    let items;
 
     try {
-      pages = await response.json();
+      items = await response.json();
     } catch {
-      throw new Error('WordPress API returned invalid JSON.');
+      throw new Error(`WordPress ${typeConfig.label.toLowerCase()} API returned invalid JSON.`);
     }
 
-    if (!Array.isArray(pages)) {
-      throw new Error('Unexpected WordPress API response format.');
+    if (!Array.isArray(items)) {
+      throw new Error(`Unexpected WordPress ${typeConfig.label.toLowerCase()} API response format.`);
     }
 
-    allPages.push(...pages);
+    allItems.push(...items.map((item) => ({
+      ...item,
+      _contentType: typeConfig.slug,
+      _contentTypeLabel: typeConfig.label,
+    })));
     currentPage += 1;
   }
 
-  return allPages.sort((left, right) => left.title.rendered.localeCompare(right.title.rendered));
+  return allItems;
 }
 
 function annotatePages(siteUrl, pages) {
@@ -326,6 +417,7 @@ function annotatePages(siteUrl, pages) {
   return pages.map((page) => {
     const titleText = page.title?.rendered?.trim() || '(untitled)';
     const link = page.link || new URL(`/${page.slug}/`, siteUrl).toString();
+    const contentTypeLabel = page._contentTypeLabel || 'Pages';
     const parsedUrl = safeUrl(link);
     const slugKey = (page.slug || '').trim().toLowerCase();
     const pathKey = parsedUrl ? normalizePath(parsedUrl.pathname) : '';
@@ -363,6 +455,7 @@ function annotatePages(siteUrl, pages) {
       ...page,
       titleText,
       link,
+      contentTypeLabel,
       issues,
       statusText: issues.length > 0 ? issues.join(', ') : 'OK',
       hasCriticalIssue: issues.some((issue) => issue !== 'Slug mismatch'),
@@ -380,7 +473,7 @@ function renderPages() {
   }
 
   if (!visiblePages.length) {
-    pagesBody.innerHTML = `<tr class="empty-row"><td colspan="5">No pages match the current search.</td></tr>`;
+    pagesBody.innerHTML = `<tr class="empty-row"><td colspan="6">No content matches the current search.</td></tr>`;
     updateSummary();
     return;
   }
@@ -388,6 +481,7 @@ function renderPages() {
   pagesBody.innerHTML = visiblePages
     .map((page, index) => {
       const title = escapeHtml(page.titleText);
+      const type = escapeHtml(page.contentTypeLabel);
       const url = escapeHtml(page.link);
       const isSelected = selectedUrls.has(page.link);
       let statusMarkup = '<span class="badge ok">OK</span>';
@@ -402,6 +496,7 @@ function renderPages() {
         <tr data-url-index="${index}" data-page-url="${url}">
           <td><input type="checkbox" class="page-checkbox" data-page-url="${url}" ${isSelected ? 'checked' : ''} /></td>
           <td>${title}</td>
+          <td>${type}</td>
           <td><a href="${url}" target="_blank" rel="noreferrer">${url}</a></td>
           <td>${statusMarkup}</td>
           <td><button class="copy-row-button secondary" type="button" data-copy-url="${url}">Copy</button></td>
@@ -473,7 +568,7 @@ function updateSelectAllCheckbox() {
 }
 
 function renderEmpty(message) {
-  pagesBody.innerHTML = `<tr class="empty-row"><td colspan="5">${escapeHtml(message)}</td></tr>`;
+  pagesBody.innerHTML = `<tr class="empty-row"><td colspan="6">${escapeHtml(message)}</td></tr>`;
 }
 
 function getVisiblePages() {
@@ -483,6 +578,7 @@ function getVisiblePages() {
   return loadedState.pages.filter((page) => {
     const matchesSearch = !query
       || page.titleText.toLowerCase().includes(query)
+      || page.contentTypeLabel.toLowerCase().includes(query)
       || page.link.toLowerCase().includes(query)
       || page.statusText.toLowerCase().includes(query);
 
@@ -519,6 +615,11 @@ function setLoadingMessage(message) {
 function setLoading(isLoading) {
   submitButton.disabled = isLoading;
   siteUrlInput.disabled = isLoading;
+  contentTypeToggleButton.disabled = isLoading;
+  contentTypeSelectAll.disabled = isLoading;
+  contentTypeOptions.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+    checkbox.disabled = isLoading;
+  });
   httpOnlyToggle.disabled = isLoading;
   searchInput.disabled = isLoading;
   flaggedOnlyToggle.disabled = isLoading;
@@ -657,4 +758,222 @@ function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function initializeContentTypeFilter() {
+  renderContentTypeOptions();
+  updateContentTypeToggleLabel();
+
+  contentTypeToggleButton.addEventListener('click', async () => {
+    const willOpen = contentTypeMenu.hidden;
+
+    if (willOpen) {
+      const siteUrl = normalizeSiteUrl(siteUrlInput.value.trim(), httpOnlyToggle.checked);
+      if (siteUrl) {
+        await ensureContentTypes(siteUrl);
+      }
+    }
+
+    setContentTypeMenuOpen(willOpen);
+  });
+
+  contentTypeSelectAll.addEventListener('change', () => {
+    if (contentTypeSelectAll.checked) {
+      selectedContentTypeSlugs = new Set(availableContentTypes.map((type) => type.slug));
+    } else {
+      selectedContentTypeSlugs = new Set();
+    }
+
+    renderContentTypeOptions();
+    updateContentTypeToggleLabel();
+  });
+
+  contentTypeOptions.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches('[data-content-type]')) {
+      return;
+    }
+
+    const slug = target.getAttribute('data-content-type');
+    if (!slug) {
+      return;
+    }
+
+    if (target.checked) {
+      selectedContentTypeSlugs.add(slug);
+    } else {
+      selectedContentTypeSlugs.delete(slug);
+    }
+
+    updateSelectAllContentTypes();
+    updateContentTypeToggleLabel();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (contentTypeMenu.hidden) {
+      return;
+    }
+
+    const target = event.target;
+    if (!(target instanceof Node)) {
+      return;
+    }
+
+    if (!contentTypeMenu.contains(target) && !contentTypeToggleButton.contains(target)) {
+      setContentTypeMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !contentTypeMenu.hidden) {
+      setContentTypeMenuOpen(false);
+    }
+  });
+}
+
+function renderContentTypeOptions() {
+  contentTypeOptions.innerHTML = availableContentTypes
+    .map((type) => {
+      const checked = selectedContentTypeSlugs.has(type.slug) ? 'checked' : '';
+      return `
+        <label class="content-type-option" for="content-type-${escapeHtml(type.slug)}">
+          <input
+            id="content-type-${escapeHtml(type.slug)}"
+            type="checkbox"
+            data-content-type="${escapeHtml(type.slug)}"
+            ${checked}
+          />
+          <span>${escapeHtml(type.label)}</span>
+        </label>
+      `;
+    })
+    .join('');
+
+  updateSelectAllContentTypes();
+}
+
+function updateSelectAllContentTypes() {
+  const total = availableContentTypes.length;
+  const selected = availableContentTypes.filter((type) => selectedContentTypeSlugs.has(type.slug)).length;
+
+  contentTypeSelectAll.checked = total > 0 && selected === total;
+  contentTypeSelectAll.indeterminate = selected > 0 && selected < total;
+}
+
+function updateContentTypeToggleLabel() {
+  const selectedLabels = availableContentTypes
+    .filter((type) => selectedContentTypeSlugs.has(type.slug))
+    .map((type) => type.label);
+
+  let label = 'Types: None';
+
+  if (selectedLabels.length === 1) {
+    label = `Types: ${selectedLabels[0]}`;
+  } else if (selectedLabels.length === 2) {
+    label = `Types: ${selectedLabels.join(', ')}`;
+  } else if (selectedLabels.length > 2) {
+    label = `Types: ${selectedLabels.slice(0, 2).join(', ')} +${selectedLabels.length - 2}`;
+  }
+
+  contentTypeToggleButton.textContent = label;
+  contentTypeToggleButton.setAttribute('title', selectedLabels.length ? `Selected: ${selectedLabels.join(', ')}` : 'No content types selected');
+}
+
+function setContentTypeMenuOpen(open) {
+  contentTypeMenu.hidden = !open;
+  contentTypeToggleButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function getSelectedContentTypes() {
+  return availableContentTypes.filter((type) => selectedContentTypeSlugs.has(type.slug));
+}
+
+async function ensureContentTypes(siteUrl) {
+  if (!siteUrl || contentTypesLoadedForSite === siteUrl) {
+    return;
+  }
+
+  try {
+    const customTypes = await fetchCustomContentTypes(siteUrl);
+    availableContentTypes = [...DEFAULT_CONTENT_TYPES, ...customTypes];
+
+    const validSlugs = new Set(availableContentTypes.map((type) => type.slug));
+    selectedContentTypeSlugs = new Set(
+      Array.from(selectedContentTypeSlugs).filter((slug) => validSlugs.has(slug)),
+    );
+
+    if (selectedContentTypeSlugs.size === 0) {
+      selectedContentTypeSlugs.add('page');
+    }
+
+    contentTypesLoadedForSite = siteUrl;
+    renderContentTypeOptions();
+    updateContentTypeToggleLabel();
+  } catch {
+    // Keep defaults if type discovery fails.
+  }
+}
+
+async function fetchCustomContentTypes(siteUrl) {
+  const endpoint = new URL('/wp-json/wp/v2/types', siteUrl);
+  endpoint.searchParams.set('context', 'view');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+  let response;
+
+  try {
+    response = await fetch(endpoint.toString(), {
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  if (!response.ok) {
+    return [];
+  }
+
+  let payload;
+
+  try {
+    payload = await response.json();
+  } catch {
+    return [];
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    return [];
+  }
+
+  return Object.values(payload)
+    .filter((type) => {
+      if (!type || typeof type !== 'object') {
+        return false;
+      }
+
+      if (type._builtin) {
+        return false;
+      }
+
+      if (!type.slug || !type.rest_base) {
+        return false;
+      }
+
+      if (EXCLUDED_REST_BASES.has(type.rest_base)) {
+        return false;
+      }
+
+      return true;
+    })
+    .map((type) => ({
+      slug: String(type.slug),
+      label: String(type.name || type.slug),
+      restBase: String(type.rest_base),
+    }))
+    .sort((left, right) => left.label.localeCompare(right.label));
 }
